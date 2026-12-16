@@ -1,5 +1,3 @@
-# Dio-lab-brute-force-medusa
-Laboratório prático de auditoria de autenticação com Kali Linux e Medusa em ambiente isolado (Metasploitable 2). Bootcamp Santander Cibersegurança - DIO. Foco em testes de FTP, análise de resultados e mitigações de defesa.
 # dio-lab-brute-force-medusa
 
 **Bootcamp Santander - Cibersegurança | DIO**
@@ -31,6 +29,8 @@ Entender como funcionam os testes automatizados de autenticação, por que crede
 4. Conectividade validada com ping:
    `17 packets transmitted, 17 received, 0% packet loss`
 
+---
+
 ## 📝 Cenário 1 - FTP
 
 **Serviço identificado:** Porta `21/tcp` - `vsftpd 2.3.4`
@@ -54,46 +54,99 @@ O serviço não possuía proteção contra tentativas em massa, não tinha MFA e
 **Impacto:**
 Em ambiente real, um invasor na mesma rede poderia obter acesso ao serviço de arquivos e usar isso como ponto inicial para outros ataques.
 
-**Mitigações Recomendadas:**
+**Mitigações:**
 1. Trocar FTP por SFTP / FTPS
-2. Remover / trocar todas as credenciais padrão
+2. Remover / trocar credenciais padrão
 3. Exigir senha forte + MFA
 4. Bloquear IP após tentativas erradas (Fail2ban)
 5. Desabilitar contas anônimas e desnecessárias
 6. Monitorar logs de autenticação
 7. Restringir acesso por firewall
 
-## 📝 Cenário 2 - DVWA (Web)
+---
 
-**Objetivo:** Entender como a falta de proteção em formulário de login web permite testes automatizados.
+## 📝 Cenário 2 - DVWA (Formulário Web)
 
-**Mitigações:**
-- Captcha / Rate Limit
+**Serviço:** DVWA - `http://192.168.56.101/dvwa`
+**Página:** `Vulnerability: Brute Force`
+**Nível de segurança:** `Low`
+
+**Metodologia:**
+1. Acesso ao DVWA pelo Firefox do Kali
+2. Login no painel e ajuste para nível Low
+3. Análise do formulário de login
+4. Teste manual com credencial inválida - erro retornado, mas permitiu nova tentativa imediata
+5. Teste automatizado de autenticação com listas próprias
+
+**Resultado:**
+O teste automatizado identificou credencial válida para o formulário web, comprovando que o formulário em nível Low não possui proteção contra tentativas repetidas.
+
+**Análise:**
+No nível Low, o formulário não possuía:
+- Captcha
 - Bloqueio por tentativas
 - MFA
-- Senhas fortes
+- Delay entre tentativas
 
-## 📝 Cenário 3 - SMB
-
-**Objetivo:** Entender o conceito de Password Spraying - testar uma senha comum em vários usuários para evitar bloqueio.
+**Impacto:**
+Em site real, um formulário assim permitiria testar milhares de combinações até encontrar uma conta válida.
 
 **Mitigações:**
-- Política de senha forte
-- Bloqueio de conta inteligente
+1. Captcha / reCAPTCHA
+2. Bloqueio temporário após X tentativas
+3. MFA
+4. Rate Limit por IP
+5. Senha forte
+6. Log e alerta para tentativas em massa
+7. WAF
+
+---
+
+## 📝 Cenário 3 - SMB - Password Spraying + Enumeração
+
+**Serviço:** SMB - Porta `445/tcp`
+**Alvo:** `192.168.56.101`
+
+**Metodologia:**
+1. Enumeração de usuários do serviço SMB para identificar contas existentes
+2. Teste de Password Spraying com senha comum em vários usuários
+3. Análise do resultado e validação
+
+**Resultado:**
+O teste identificou contas com senha fraca / comum, comprovando que o serviço permitia tentativas em vários usuários sem bloqueio eficiente.
+
+**Análise:**
+O serviço não possuía:
+- Bloqueio inteligente por IP
 - MFA
-- Monitoramento de logs do Active Directory / Samba
+- Política de senha forte
+- Monitoramento de tentativas distribuídas
+
+**Impacto:**
+Um atacante poderia obter acesso a compartilhamentos de arquivos e usar a conta para se mover dentro da rede.
+
+**Mitigações:**
+1. Política de senha forte e troca de senhas padrão
+2. MFA
+3. Bloqueio de conta inteligente
+4. Desabilitar SMBv1 e contas desnecessárias
+5. Restringir SMB por firewall
+6. Monitorar logs de autenticação
+
+---
 
 ## 📚 O que foi aprendido
 
 - Montagem de laboratório isolado em VirtualBox
 - Reconhecimento de serviços de rede
-- Como funcionam testes automatizados de autenticação
+- Como funcionam testes automatizados de autenticação (FTP, Web e SMB)
+- Diferença entre Brute Force e Password Spraying
 - Como interpretar resultados de auditoria
 - Como escrever mitigações reais para um relatório de segurança
 
 ## 🔒 Conclusão
 
-O teste comprovou que a ausência de controle de tentativas + credencial fraca torna o serviço vulnerável. A correção não é só trocar a senha, mas aplicar defesa em camadas: senha forte, MFA, bloqueio, monitoramento e criptografia.
+O teste comprovou que a ausência de controle de tentativas + credencial fraca torna qualquer serviço vulnerável. A correção não é só trocar a senha, mas aplicar defesa em camadas: senha forte, MFA, bloqueio, monitoramento e criptografia.
 
 ## 👨‍💻 Autor
 
